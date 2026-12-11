@@ -22,6 +22,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system
 h1,h2,h3{font-family:Rubik,system-ui,sans-serif;line-height:1.08;text-wrap:balance;margin:0}
 .wrap{max-width:640px;margin:0 auto;padding:0 max(5vw,16px)}
 button,.btn{font:700 17px/1.2 Nunito,system-ui,sans-serif;min-height:48px;border-radius:14px;border:0;padding:12px 20px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+button:disabled{opacity:.6;cursor:wait}
 button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -35,8 +36,9 @@ button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visib
 .top h1{font-size:clamp(32px,7vw,46px);font-weight:800}
 .top p{margin:8px 0 0;color:#cfe5da;font-size:16px}
 .top svg{width:120px;height:auto}
+#load{min-height:60vh;display:grid;place-items:center;color:var(--mute)}
 </style>
-<header class="top" id="orgTop">
+<header class="top" id="orgTop" hidden>
   <div class="wrap">
     <div>
       <h1>Intercambio familiar</h1>
@@ -52,6 +54,7 @@ button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visib
     </svg>
   </div>
 </header>
+<div id="load">Cargando…</div>
 
 <style>
 .step{padding:28px 0 8px}
@@ -78,17 +81,12 @@ textarea{min-height:200px;resize:vertical}
 .redo{background:transparent;color:var(--red);border:2px solid var(--red)}
 .wide{width:100%}
 .ask{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.ask button{flex:1}.ask .go{margin:0;font-size:17px;min-height:48px}
-.have{background:var(--pine2);border-radius:16px;padding:14px 16px;margin:20px 0 0;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.have b{font-size:17px}
-.have button{background:var(--pine);color:#fff}
 .wish{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:10px;align-items:center;margin:0 0 10px}
 .wish span{font-weight:700;font-size:15px;overflow-wrap:anywhere}
 .wish.ok span::after{content:" ✓";color:#2f8a61}
 @media(max-width:480px){.wish{grid-template-columns:minmax(0,1fr);gap:4px;margin-bottom:14px}}
 </style>
 <main id="org" class="wrap" hidden>
-  <div class="have" id="have" hidden><b>Ya hiciste el sorteo.</b><button id="toRes">Ver los links</button></div>
-
   <section class="step">
     <h2><span>Paso 1.</span> ¿Quiénes participan?</h2>
     <p class="hint">Escribe <b>una línea por casa</b> y separa los nombres con comas. Así nadie le regala a su pareja ni a alguien con quien vive. Si alguien vive solo, va solo en su línea.</p>
@@ -100,38 +98,42 @@ textarea{min-height:200px;resize:vertical}
 
   <section class="step">
     <h2><span>Paso 2.</span> Ideas de regalo <small>(opcional)</small></h2>
-    <p class="hint">Cada quien te puede mandar sus ideas desde su papelito, en uno o varios mensajes: se van sumando aquí solas. También puedes escribirlas o corregirlas tú, separadas por comas. Si llegan después del sorteo, <b>el sorteo no cambia</b>: solo vuelves a mandar el link de quien le regala a esa persona.</p>
+    <p class="hint">Cada quien puede anotar sus propias ideas desde su papelito y aquí aparecen solas. También puedes escribirlas o corregirlas tú, separadas por comas. Quien le regala las ve al momento, con el mismo link.</p>
     <div id="wishes"><div class="empty">Primero escribe los participantes.</div></div>
     <div class="count" id="wcount"></div>
   </section>
 
   <section class="step">
-    <h2><span>Paso 3.</span> Los detalles <small>(opcional)</small></h2>
-    <p class="hint">Lo que llenes aquí le aparece a cada quien con su resultado. Lo que dejes vacío no se muestra.</p>
+    <h2><span>Paso 3.</span> Los detalles</h2>
+    <p class="hint">Lo que llenes le aparece a cada quien con su resultado. Lo que dejes vacío no se muestra.</p>
     <label for="ev">Nombre del intercambio</label>
-    <input id="ev" value="Intercambio Navideño 2026">
+    <input id="ev" value="Intercambio Navideño 2026" maxlength="80">
     <div class="two">
-      <div><label for="amt">Monto del regalo</label><input id="amt" inputmode="numeric" placeholder="Ej. 500"></div>
+      <div><label for="amt">Monto del regalo</label><input id="amt" inputmode="numeric" placeholder="Ej. 500" maxlength="20"></div>
       <div><label for="date">Fecha</label><input id="date" type="date"></div>
     </div>
     <label for="place">Lugar</label>
-    <input id="place" placeholder="Ej. Casa de los abuelos">
+    <input id="place" placeholder="Ej. Casa de los abuelos" maxlength="120">
     <label for="note">Nota para todos</label>
-    <input id="note" placeholder="Ej. Traer el regalo envuelto y con nombre">
-    <label for="phone">Tu WhatsApp, para recibir las ideas de regalo</label>
-    <input id="phone" type="tel" inputmode="tel" placeholder="Ej. 55 1234 5678">
-    <p class="hint" style="margin-top:6px">Con tu número, el botón "Mandar mis ideas" del papelito de cada quien te escribe directo a ti.</p>
+    <input id="note" placeholder="Ej. Traer el regalo envuelto y con nombre" maxlength="200">
+    <div id="pinBox">
+      <label for="pin">Tu clave de organizador (4 a 6 números) *</label>
+      <input id="pin" inputmode="numeric" maxlength="6" placeholder="Ej. 2580" autocomplete="off">
+      <p class="hint" style="margin-top:6px">Con esta clave entras a ver resultados y hacer cambios desde cualquier celular o compu. No se la des a nadie y no la olvides.</p>
+    </div>
   </section>
 
   <section class="step" style="padding-bottom:48px">
-    <h2><span>Paso 4.</span> Hacer el sorteo</h2>
-    <p class="hint">Nadie ve los resultados al hacerlo, ni tú. Cada link es secreto.</p>
+    <h2><span>Paso 4.</span> <span style="color:inherit" id="s4t">Hacer el sorteo</span></h2>
+    <p class="hint" id="s4h">Nadie ve los resultados al hacerlo, ni tú. A cada quien le toca un link secreto.</p>
     <div class="warn" id="mism" hidden>Cambiaste la lista de participantes después del sorteo. Para incluir los cambios hay que rehacer el sorteo y mandar los links nuevos a todos.</div>
     <div class="err" id="err" hidden></div>
+    <button class="go" id="saveBtn" hidden>Guardar cambios</button>
     <button class="go" id="draw">Hacer el sorteo</button>
-    <div class="err" id="conf1" hidden>Ya hay un sorteo. Si lo rehaces, los links que ya mandaste dejan de valer y hay que mandar los nuevos a todos.
+    <div class="err" id="conf1" hidden>Ya hay un sorteo. Si lo rehaces, cambian los resultados y los links, y hay que mandar los nuevos a todos. Las ideas de regalo se conservan.
       <div class="ask"><button class="cp" id="no1">Cancelar</button><button class="go" id="yes1">Sí, rehacer</button></div>
     </div>
+    <button class="cp wide" id="back" hidden style="margin-top:8px">Volver a la lista de envíos</button>
   </section>
 </main>
 
@@ -141,54 +143,45 @@ textarea{min-height:200px;resize:vertical}
 .done h2{font-size:26px}
 .done p{margin:6px 0 0;font-size:15px}
 .sum{font-weight:700;margin:0 0 12px}
-.sum .y{color:light-dark(#8a5a00,#f2b632)}
+.sum span{font-weight:400;color:var(--mute);font-size:15px}
 .list{list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .row{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
 .row.sent{border-color:#3f9b72}
-.row.chg{border-color:var(--gold)}
 .row .nm{font-weight:700;font-size:18px;overflow-wrap:anywhere}
 .row .st{font-size:13px;color:var(--mute)}
 .row.sent .st{color:#2f8a61;font-weight:700}
-.row.chg .st{color:light-dark(#8a5a00,#f2b632);font-weight:700}
 .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .wa{background:#1f9d55;color:#fff;padding:10px 14px}
 @media(max-width:480px){.row{grid-template-columns:minmax(0,1fr)}.acts>*{flex:1}}
 .sec{border-top:2px solid var(--line);margin-top:28px;padding-top:20px}
 .sec h3{font-size:21px}
 .sec p{color:var(--mute);font-size:15px;margin:6px 0 12px}
-.sec .acts{justify-content:flex-start}
-.sec textarea{min-height:110px}
 table{width:100%;border-collapse:collapse;margin-top:14px;font-size:15px}
 th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:13px;color:var(--mute)}
 td.r{font-weight:700;color:var(--red)}
+td a{color:var(--acc)}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-weight:400;font-size:13px}.stack td:empty{display:none}}
 </style>
 <section id="res" class="wrap" hidden>
   <div class="done">
-    <h2>¡Listo, ya está el sorteo!</h2>
-    <p>Toca <b>WhatsApp</b> en cada persona y elige su chat. El mensaje ya va escrito con su link secreto. Se van marcando conforme los mandas.</p>
+    <h2>Lista de envíos</h2>
+    <p>Toca <b>WhatsApp</b> en cada persona y elige su chat. El mensaje ya lleva su link secreto. Ese link no cambia: las ideas de regalo se actualizan solas.</p>
   </div>
   <div class="note" id="notice" hidden></div>
-  <div class="warn" id="mism2" hidden>La lista de participantes cambió después del sorteo. Para incluir los cambios, rehaz el sorteo.</div>
   <div class="err" id="resErr" hidden></div>
   <div class="sum" id="sum"></div>
   <ul class="list" id="list"></ul>
 
   <div class="sec">
-    <h3>¿Te llegaron ideas de regalo?</h3>
-    <p>Toca el link que viene en el mensaje y se agregan solas. Si no se agregan, pega aquí el mensaje completo.</p>
-    <textarea id="paste" placeholder="Hola, soy Tía Mary. Mis ideas de regalo para Intercambio Navideño 2026: pantuflas, una taza, chocolates"></textarea>
-    <button class="go" id="pasteBtn" style="margin-top:12px">Agregar ideas</button>
-    <p>Las ideas nuevas cambian el link de quien le regala a esa persona. Esos links se marcan en amarillo para que los vuelvas a mandar.</p>
-    <button class="ghost wide" id="edit">Editar ideas de regalo o detalles</button>
+    <h3>Cambios</h3>
+    <p>Corrige ideas de regalo, monto, fecha, lugar o tu clave. Los links no cambian.</p>
+    <button class="ghost wide" id="edit">Editar participantes, ideas o detalles</button>
   </div>
 
   <div class="sec">
-    <h3>Solo para el organizador</h3>
-    <p><b>Guarda un respaldo:</b> mándate este link a ti mismo. Si cambias de celular, de navegador o se borra algo, lo abres y recuperas el sorteo completo. No lo compartas: trae todos los resultados.</p>
-    <div class="acts"><a class="btn wa" id="bkWa" target="_blank" rel="noopener">Mandármelo por WhatsApp</a><button class="cp" id="bkCp">Copiar respaldo</button></div>
-    <p style="margin-top:18px"><b>¿Hay alguna confusión?</b> Puedes ver quién le regala a quién. Si tú también participas, vas a ver a quién le regalas y quién te regala a ti.</p>
+    <h3>Ver quién le regala a quién</h3>
+    <p>Por si hay confusión. Si tú también participas, vas a ver a quién le regalas y quién te regala a ti.</p>
     <button class="ghost wide" id="showAll">Ver todos los resultados</button>
     <div class="err" id="conf2" hidden>¿Seguro? Si participas, se te arruina la sorpresa.
       <div class="ask"><button class="cp" id="no2">Mejor no</button><button class="go" id="yes2">Sí, mostrar</button></div>
@@ -196,28 +189,31 @@ td.r{font-weight:700;color:var(--red)}
     <div id="all" hidden>
       <label for="find">Buscar un nombre</label>
       <input id="find" placeholder="Escribe un nombre">
-      <table class="stack"><thead><tr><th>Quién regala</th><th>Le regala a</th><th>Ideas</th></tr></thead><tbody id="allBody"></tbody></table>
+      <table class="stack"><thead><tr><th>Quién regala</th><th>Le regala a</th><th>Ideas</th><th>Link</th></tr></thead><tbody id="allBody"></tbody></table>
       <button class="cp wide" id="hideAll" style="margin-top:14px">Ocultar resultados</button>
     </div>
   </div>
 
   <div class="sec">
-    <button class="redo wide" id="redo">Rehacer el sorteo desde cero</button>
-    <div class="err" id="conf3" hidden>Los links que ya mandaste dejan de valer y hay que mandar los nuevos a todos.
-      <div class="ask"><button class="cp" id="no3">Cancelar</button><button class="go" id="yes3">Sí, rehacer</button></div>
-    </div>
+    <button class="cp wide" id="refresh">Actualizar</button>
+    <button class="cp wide" id="lock" style="margin-top:12px">Salir del modo organizador</button>
     <button class="redo wide" id="wipe" style="margin-top:12px">Borrar todo (para terminar las pruebas)</button>
-    <div class="err" id="conf4" hidden>Se borran los nombres, las ideas, los detalles y el sorteo de este celular.
+    <div class="err" id="conf4" hidden>Se borran el sorteo, las ideas y los links. Los mensajes que ya mandaste dejan de servir.
       <div class="ask"><button class="cp" id="no4">Cancelar</button><button class="go" id="yes4">Sí, borrar todo</button></div>
     </div>
   </div>
 </section>
 
 <style>
-#rev{min-height:100vh;background:var(--pine);color:#fff;padding:32px 0 48px;text-align:center}
-#rev .wrap{max-width:520px}
-#rev h1{font-size:clamp(30px,8vw,44px);font-weight:800}
-#rev .sub{color:#cfe5da;margin:10px 0 0}
+.green{min-height:100vh;background:var(--pine);color:#fff;padding:32px 0 48px;text-align:center}
+.green .wrap{max-width:520px}
+.green h1{font-size:clamp(30px,8vw,44px);font-weight:800}
+.green .sub{color:#cfe5da;margin:10px 0 0}
+#gate svg.mini{width:150px;margin:26px auto 6px;display:block}
+.codeIn{font:800 30px/1 Rubik,sans-serif;letter-spacing:.15em;text-align:center;background:#fff;color:#16211c;border:0;margin-top:6px;text-transform:lowercase}
+.gold{background:var(--gold);color:#3b2a00;width:100%;min-height:58px;font-size:19px;margin-top:14px}
+.gErr{background:#fde8e6;color:#8f1814;border-radius:12px;padding:12px 14px;margin:14px 0 0;font-weight:600}
+.small{color:#cfe5da;font-size:14px;margin:22px 0 0}
 .env{position:relative;width:min(300px,80vw);aspect-ratio:3/2.4;margin:72px auto 10px;cursor:pointer;border:0;background:none;padding:0;display:block}
 .env svg{width:100%;height:100%;overflow:visible}
 .env .paper{transition:transform .9s cubic-bezier(.2,.8,.2,1)}
@@ -234,20 +230,46 @@ td.r{font-weight:700;color:var(--red)}
 .ideas b{display:block;font-size:13px;color:#55665d;margin-bottom:8px}
 .ideas ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
 .ideas li{background:#fff4d6;border:2px solid #f2b632;border-radius:999px;padding:6px 14px;font-weight:700;font-size:16px;overflow-wrap:anywhere}
-.ideas a,td a{color:#b8231e;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.ideas a{color:#0f4a36;text-decoration:underline;text-underline-offset:3px}
 .ideas p{margin:0;font-size:16px}
 .det{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px;text-align:left}
 .det li{background:#e7f1ec;border-radius:12px;padding:10px 14px;font-size:16px}
 .det b{display:block;font-size:13px;color:#55665d;font-weight:700}
-.keep{color:#cfe5da;font-size:15px;margin:18px 0 0}
 .mine{background:#123a2c;border-radius:20px;padding:20px 18px;margin:18px 0 0;text-align:left}
 .mine h2{font-size:22px;color:#fff}
 .mine p{color:#cfe5da;font-size:15px;margin:6px 0 12px}
-.mine textarea{min-height:96px;background:#fff;color:#16211c;border-color:#fff}
-.mine .btn{width:100%;margin-top:12px;background:#1f9d55;color:#fff;min-height:54px}
-.mine .btn[aria-disabled=true]{opacity:.5;pointer-events:none}
+.mine input{background:#fff;color:#16211c;border-color:#fff}
+.myl{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px}
+.myl li{background:#fff;color:#16211c;border-radius:12px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-weight:700}
+.myl li span{overflow-wrap:anywhere}
+.myl li a{color:#0f4a36}
+.myl button{background:#fde8e6;color:#8f1814;min-height:40px;padding:8px 12px;font-size:15px;flex:none}
+.addRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:6px}
+.addRow button{background:var(--gold);color:#3b2a00}
+.ok{color:#8fd3b4;font-weight:700;font-size:15px;margin:10px 0 0}
+.link{background:none;color:#cfe5da;text-decoration:underline;font-weight:600;font-size:15px;min-height:44px;padding:8px;margin-top:10px}
 </style>
-<section id="rev" hidden>
+<section id="gate" class="green" hidden>
+  <div class="wrap">
+    <h1 id="gTitle">Intercambio familiar</h1>
+    <p class="sub">Abre el link que te llegó por WhatsApp. Si no lo tienes a la mano, escribe aquí las 6 letras y números del final del link.</p>
+    <svg class="mini" viewBox="0 0 120 100" aria-hidden="true">
+      <rect x="10" y="30" width="100" height="62" rx="8" fill="#b8231e"/>
+      <rect x="28" y="8" width="64" height="44" rx="4" fill="#fff" transform="rotate(-6 60 30)"/>
+      <path d="M10 38 L60 66 L110 38 V86 a6 6 0 0 1-6 6 H16 a6 6 0 0 1-6-6Z" fill="#d6312b"/>
+      <circle cx="60" cy="66" r="11" fill="#f2b632"/><circle cx="60" cy="66" r="6" fill="#d99a12"/>
+    </svg>
+    <form id="gForm">
+      <label for="code" style="color:#fff;text-align:left">Tu código</label>
+      <input id="code" class="codeIn" maxlength="6" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ej. k7m2p9">
+      <div class="gErr" id="gErr" hidden></div>
+      <button class="gold" id="gBtn">Abrir mi papelito</button>
+    </form>
+    <p class="small">¿Organizas el intercambio? Escribe tu clave de organizador en el mismo lugar.</p>
+  </div>
+</section>
+
+<section id="rev" class="green" hidden>
   <div class="wrap" id="revIn"></div>
 </section>
 
@@ -255,238 +277,198 @@ td.r{font-weight:700;color:var(--red)}
 {
 const $=s=>document.querySelector(s);
 const BASE=location.origin+location.pathname;
-const KEY='intercambio-familia';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const splitIdeas=s=>(s||'').split(/[,\n]/).map(x=>x.trim().replace(/[.;]+$/,'').trim()).filter(Boolean);
-function mergeIdeas(a,b){const out=splitIdeas(a);const low=out.map(x=>x.toLowerCase());splitIdeas(b).forEach(x=>{if(!low.includes(x.toLowerCase())){out.push(x);low.push(x.toLowerCase())}});return out.join(', ')}
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const splitIdeas=s=>(Array.isArray(s)?s:String(s||'').split(/[,\n]/)).map(x=>String(x).trim().replace(/[.;]+$/,'').trim()).filter(Boolean);
 const URLRE=/(?:https?:\/\/|www\.)[^\s<>"']+/gi;
 function linkify(t){t=String(t||'');let out='',last=0,m;URLRE.lastIndex=0;
   while((m=URLRE.exec(t))){let u=m[0];const trail=(u.match(/[).,;:!?]+$/)||[''])[0];u=u.slice(0,u.length-trail.length);
     const url=/^www\./i.test(u)?'https://'+u:u;let host='enlace';try{host=new URL(url).hostname.replace(/^www\./,'')}catch(e){}
     out+=esc(t.slice(last,m.index))+`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(host)} ↗</a>`+esc(trail);last=m.index+m[0].length}
   return out+esc(t.slice(last))}
-const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
-/* Los datos viajan dentro del link, revueltos para que no se lean a simple vista. */
-function enc(pre,obj){
-  const b=new TextEncoder().encode(JSON.stringify(obj));const k=new TextEncoder().encode(KEY);
-  let h=pre;b.forEach((x,i)=>{h+=((x^k[i%k.length])&255).toString(16).padStart(2,'0')});return h;
-}
-function dec(h){
-  const x=h.slice(1);if(!/^[0-9a-f]+$/.test(x)||x.length%2)return null;
-  const k=new TextEncoder().encode(KEY);const b=new Uint8Array(x.length/2);
-  for(let i=0;i<b.length;i++)b[i]=parseInt(x.substr(i*2,2),16)^k[i%k.length];
-  try{return JSON.parse(new TextDecoder().decode(b))}catch(e){return null}
+async function api(action,data={}){
+  let r;try{r=await fetch('/api/ix',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data})})}catch(e){throw Object.assign(new Error('No hay conexión. Revisa tu internet e inténtalo otra vez.'),{status:0})}
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw Object.assign(new Error(j.error||('Error '+r.status)),{status:r.status});
+  return j;
 }
 
-const fields=['names','ev','amt','date','place','note','phone'];
-let wishes={};
-function tel(){const d=($('#phone').value||'').replace(/\D/g,'');return d.length===10?'52'+d:d}
-function saveForm(){const f={w:wishes};fields.forEach(id=>f[id]=$('#'+id).value);store.set('ix-form',f)}
-function loadForm(){const f=store.get('ix-form');if(!f)return;fields.forEach(id=>{if(f[id]!=null)$('#'+id).value=f[id]});wishes=f.w||{}}
+/* --- vistas --- */
+function show(v){$('#load').hidden=true;$('#orgTop').hidden=!(v==='org'||v==='res');['org','res','gate','rev'].forEach(x=>$('#'+x).hidden=x!==v);window.scrollTo(0,0)}
+let A=null; // {pin,state,wishes}
+let W={};   // ideas en edición: nombre -> texto
+function err(m){const el=!$('#res').hidden?$('#resErr'):$('#err');el.textContent=m||'';el.hidden=!m}
+async function busy(btn,fn){const t=btn.textContent;btn.disabled=true;btn.textContent='Un momento…';try{return await fn()}catch(e){err(e.message)}finally{btn.disabled=false;btn.textContent=t}}
 
+/* --- formulario --- */
+const fields=['names','ev','amt','date','place','note'];
+function readForm(){const f={};fields.forEach(id=>f[id]=$('#'+id).value.trim());return f}
 function parse(){
   const lines=$('#names').value.split('\n').map(l=>l.split(',').map(n=>n.trim().replace(/\s+/g,' ')).filter(Boolean)).filter(l=>l.length);
-  const people=[];lines.forEach((l,h)=>l.forEach(n=>people.push({n,h})));
-  return {lines,people};
+  const people=[];lines.forEach((l,h)=>l.forEach(n=>people.push({n,h})));return{lines,people};
 }
 let lastNames='';
 function preview(){
-  const {lines,people}=parse();
+  const{lines,people}=parse();
   $('#count').textContent=people.length?`${people.length} personas en ${lines.length} ${lines.length===1?'casa':'casas'}`:'';
   $('#houses').innerHTML=lines.map((l,i)=>`<span class="house"><b>Casa ${i+1}:</b> ${esc(l.join(', '))}</span>`).join('');
   const key=people.map(p=>p.n).join('|');
-  if(key!==lastNames){
-    lastNames=key;
-    $('#wishes').innerHTML=people.length?people.map(p=>`<label class="wish${(wishes[p.n]||'').trim()?' ok':''}"><span>${esc(p.n)}</span><input data-n="${esc(p.n)}" value="${esc(wishes[p.n]||'')}" placeholder="Ej. calcetas, termo, libro"></label>`).join(''):'<div class="empty">Primero escribe los participantes.</div>';
-  }
-  wcount();mismatch();saveForm();
+  if(key!==lastNames){lastNames=key;
+    $('#wishes').innerHTML=people.length?people.map(p=>`<label class="wish${(W[p.n]||'').trim()?' ok':''}"><span>${esc(p.n)}</span><input data-n="${esc(p.n)}" value="${esc(W[p.n]||'')}" placeholder="Ej. calcetas, termo, libro"></label>`).join(''):'<div class="empty">Primero escribe los participantes.</div>';}
+  const n=people.filter(p=>(W[p.n]||'').trim()).length;$('#wcount').textContent=people.length?`${n} de ${people.length} ya tienen ideas`:'';
+  const bad=!!A&&A.state.pairs.map(p=>p.g).sort().join('|')!==people.map(p=>p.n).sort().join('|');
+  $('#mism').hidden=!bad;$('#saveBtn').disabled=bad;
+  if(!A)ls.set('ix-draft',{form:readForm(),W});
 }
-function wcount(){const {people}=parse();const n=people.filter(p=>(wishes[p.n]||'').trim()).length;$('#wcount').textContent=people.length?`${n} de ${people.length} ya tienen ideas`:''}
-$('#wishes').addEventListener('input',e=>{const i=e.target.closest('input');if(!i)return;wishes[i.dataset.n]=i.value;i.parentElement.classList.toggle('ok',!!i.value.trim());wcount();saveForm()});
+$('#wishes').addEventListener('input',e=>{const i=e.target.closest('input');if(!i)return;W[i.dataset.n]=i.value;i.parentElement.classList.toggle('ok',!!i.value.trim());preview()});
+fields.forEach(id=>$('#'+id).addEventListener('input',preview));
 
-function mismatch(){
-  const d=store.get('ix-draw');
-  const bad=!!d&&d.pairs.map(p=>p.g).sort().join('|')!==parse().people.map(p=>p.n).sort().join('|');
-  $('#mism').hidden=$('#mism2').hidden=!bad;
-  $('#have').hidden=!d;$('#draw').textContent=d?'Rehacer el sorteo':'Hacer el sorteo';
-  return bad;
+function showOrg(){
+  show('org');err('');['#conf1'].forEach(x=>$(x).hidden=true);
+  const has=!!A;
+  if(has){const s=A.state;$('#names').value=s.names;['ev','amt','date','place','note'].forEach(k=>$('#'+k).value=s.form[k]||'');W={};for(const k in A.wishes)W[k]=splitIdeas(A.wishes[k]).join(', ')}
+  else{const d=ls.get('ix-draft');if(d){fields.forEach(id=>{if(d.form&&d.form[id]!=null)$('#'+id).value=d.form[id]});W=d.W||{}}}
+  $('#pin').value='';
+  $('#pinBox').querySelector('label').textContent=has?'Cambiar tu clave de organizador (opcional)':'Tu clave de organizador (4 a 6 números) *';
+  $('#saveBtn').hidden=!has;$('#back').hidden=!has;
+  $('#draw').textContent=has?'Rehacer el sorteo':'Hacer el sorteo';$('#draw').className=has?'redo wide':'go';
+  $('#s4t').textContent=has?'Guardar':'Hacer el sorteo';
+  $('#s4h').textContent=has?'Guarda tus cambios: los papelitos se actualizan solos, con el mismo link. Rehacer el sorteo cambia todos los resultados y links.':'Nadie ve los resultados al hacerlo, ni tú. A cada quien le toca un link secreto.';
+  lastNames='';preview();
 }
+function wishPayload(people){const o={};people.forEach(p=>{if(W[p.n]!==undefined)o[p.n]=splitIdeas(W[p.n])});return o}
 
-/* --- Sorteo ---
-   rnd(n): número al azar de 0 a n-1 con el generador criptográfico del navegador,
-   descartando valores sobrantes para que todos tengan exactamente la misma probabilidad.
-   shuffle: Fisher–Yates, cada orden posible es igual de probable.
-   solve: revuelve hasta encontrar un reparto válido (nadie se toca a sí mismo ni a alguien de su casa).
-   Descartar los repartos inválidos deja a todos los repartos válidos con la misma probabilidad. */
-function rnd(n){const lim=Math.floor(4294967296/n)*n;const a=new Uint32Array(1);do{crypto.getRandomValues(a)}while(a[0]>=lim);return a[0]%n}
-function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
-function solve(people){
-  const idx=people.map((_,i)=>i);
-  for(let t=0;t<200000;t++){const r=shuffle(idx.slice());if(r.every((x,i)=>x!==i&&people[x].h!==people[i].h))return r}
-  return null;
+async function doDraw(){
+  const{people}=parse();const f=readForm();
+  const pin=A?A.pin:$('#pin').value.trim();
+  if(!A&&!/^\d{4,6}$/.test(pin))return err('Escribe tu clave de organizador: de 4 a 6 números (Paso 3).');
+  await busy($('#draw'),async()=>{
+    const r=await api('draw',{pin,names:f.names,form:f,wishes:wishPayload(people)});
+    ls.set('ix-pin',pin);ls.del('ix-draft');A={pin,...r};renderRes('¡Listo, ya está el sorteo! Ahora manda a cada quien su link.');
+  });
 }
-function fmtDate(v){if(!v)return '';const d=new Date(v+'T12:00:00');return isNaN(d)?v:d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
-function showErr(m){$('#err').textContent=m;$('#err').hidden=!m}
-function resErr(m){$('#resErr').textContent=m||'';$('#resErr').hidden=!m}
-
-function doDraw(){
-  const {lines,people}=parse();
-  if(people.length<3)return showErr('Necesitas al menos 3 personas.');
-  const names=people.map(p=>p.n.toLowerCase());
-  const dup=names.findIndex((n,i)=>names.indexOf(n)!==i);
-  if(dup>-1)return showErr(`"${people[dup].n}" aparece dos veces. Ponle algo para distinguirlos, como "Juan (tío)" y "Juan (primo)".`);
-  if(Math.max(...lines.map(l=>l.length))>people.length/2)return showErr('Una casa tiene más de la mitad de las personas, así que no se puede repartir sin que alguien le regale a alguien de su casa.');
-  const r=solve(people);
-  if(!r)return showErr('No encontré una combinación que respete las casas. Revisa la lista e inténtalo de nuevo.');
-  showErr('');
-  store.set('ix-draw',{pairs:people.map((p,i)=>({g:p.n,r:people[r[i]].n})),sent:{},at:Date.now()});
-  renderRes();
-}
-$('#draw').addEventListener('click',()=>{if(store.get('ix-draw')){$('#conf1').hidden=false}else doDraw()});
+$('#draw').addEventListener('click',()=>{if(A){$('#conf1').hidden=false}else doDraw()});
 $('#no1').addEventListener('click',()=>{$('#conf1').hidden=true});
 $('#yes1').addEventListener('click',()=>{$('#conf1').hidden=true;doDraw()});
+$('#saveBtn').addEventListener('click',()=>{
+  const np=$('#pin').value.trim();if(np&&!/^\d{4,6}$/.test(np))return err('La clave nueva debe ser de 4 a 6 números.');
+  busy($('#saveBtn'),async()=>{
+    const r=await api('update',{pin:A.pin,newPin:np||undefined,form:readForm(),wishes:wishPayload(parse().people)});
+    if(np){A.pin=np;ls.set('ix-pin',np)}A={pin:A.pin,...r};renderRes('Se guardaron los cambios. Los papelitos ya muestran la información nueva, con el mismo link.');
+  });
+});
+$('#back').addEventListener('click',()=>renderRes());
 
-function det(){return{e:$('#ev').value.trim(),m:$('#amt').value.trim(),f:$('#date').value,l:$('#place').value.trim(),o:$('#note').value.trim()}}
-function code(p){return enc('p',{...det(),t:tel(),g:p.g,r:p.r,w:(wishes[p.r]||'').trim()})}
-function link(c){return BASE+'#'+c}
+/* --- lista de envíos --- */
 function msg(p){
-  const ev=$('#ev').value.trim()||'el intercambio';
-  return `¡Hola ${p.g}! Ya se hizo el sorteo de ${ev}. Abre este link para ver a quién le vas a regalar y sus ideas de regalo (es secreto, solo para ti):\n${link(code(p))}`;
+  const ev=A.state.form.ev||'el intercambio';
+  return `¡Hola ${p.g}! Ya se hizo el sorteo de ${ev}.\n\nAbre tu papelito aquí:\n${BASE}#${p.c}\n\nAhí ves a quién le regalas y puedes anotar tus ideas de regalo. Es secreto, solo para ti.`;
 }
-function status(s,i,p){const c=code(p);if(!(i in s.sent))return['','Falta mandarle'];return s.sent[i]===c?['sent','Enviado']:['chg','Cambió algo: mándalo otra vez']}
-function renderRes(note,keep){
-  const s=store.get('ix-draw');if(!s)return;
-  $('#orgTop').hidden=false;$('#org').hidden=true;$('#rev').hidden=true;$('#res').hidden=false;
-  ['#conf2','#conf3','#conf4','#all'].forEach(x=>$(x).hidden=true);resErr('');
-  $('#notice').textContent=note||'';$('#notice').hidden=!note;
-  mismatch();
-  const st=s.pairs.map((p,i)=>status(s,i,p)[0]);
-  const nw=st.filter(x=>x==='').length,nc=st.filter(x=>x==='chg').length,ns=st.filter(x=>x==='sent').length;
-  const wi=s.pairs.filter(p=>(wishes[p.g]||'').trim()).length;
-  $('#sum').innerHTML=`${ns} de ${s.pairs.length} enviados${nw?` · ${nw} por mandar`:''}${nc?` · <span class="y">${nc} por volver a mandar</span>`:''}<br><span style="font-weight:400;color:var(--mute);font-size:15px">${wi} de ${s.pairs.length} ya tienen ideas de regalo</span>`;
-  $('#list').innerHTML=s.pairs.map((p,i)=>{const[c,t]=status(s,i,p);return`<li class="row ${c}" data-i="${i}">
-    <div><div class="nm">${esc(p.g)}</div><div class="st">${t}</div></div>
-    <div class="acts"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(msg(p))}" target="_blank" rel="noopener">WhatsApp</a><button class="cp">Copiar</button></div></li>`}).join('');
-  $('#bkWa').href='https://wa.me/'+tel()+'?text='+encodeURIComponent('Respaldo del sorteo (solo para mí, no compartir):\n'+backup());
-  if(!keep)window.scrollTo(0,0);
+function renderRes(note){
+  show('res');err('');$('#notice').textContent=note||'';$('#notice').hidden=!note;['#conf2','#conf4','#all'].forEach(x=>$(x).hidden=true);$('#allBody').innerHTML='';
+  const s=A.state,sent=s.sent||{};
+  const ns=s.pairs.filter(p=>sent[p.g]).length,wi=s.pairs.filter(p=>splitIdeas(A.wishes[p.g]).length).length;
+  $('#sum').innerHTML=`<b id="nsent">${ns}</b> de ${s.pairs.length} links enviados<br><span>${wi} de ${s.pairs.length} ya tienen ideas de regalo</span>`;
+  $('#list').innerHTML=s.pairs.map((p,i)=>`<li class="row${sent[p.g]?' sent':''}" data-i="${i}"><div><div class="nm">${esc(p.g)}</div><div class="st">${sent[p.g]?'Enviado':'Falta mandarle'}</div></div>
+    <div class="acts"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(msg(p))}" target="_blank" rel="noopener">WhatsApp</a><button class="cp">Copiar</button></div></li>`).join('');
 }
-function backup(){const f=store.get('ix-form')||{};const d=store.get('ix-draw');return link(enc('o',{f,d:{pairs:d.pairs,at:d.at}}))}
-function mark(i){const s=store.get('ix-draw');if(!s)return;s.sent[i]=code(s.pairs[i]);store.set('ix-draw',s);renderRes($('#notice').hidden?'':$('#notice').textContent,true)}
-$('#list').addEventListener('click',async e=>{
-  const li=e.target.closest('.row');if(!li)return;const i=+li.dataset.i;const s=store.get('ix-draw');
-  if(e.target.closest('.wa')){setTimeout(()=>mark(i),300);return}
-  const cp=e.target.closest('.cp');
-  if(cp){try{await navigator.clipboard.writeText(msg(s.pairs[i]));cp.textContent='¡Copiado!';setTimeout(()=>mark(i),900)}catch(err){cp.textContent='No se pudo';setTimeout(()=>cp.textContent='Copiar',1800)}}
-});
-$('#bkCp').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(backup());b.textContent='¡Copiado!'}catch(err){b.textContent='No se pudo'}setTimeout(()=>b.textContent='Copiar respaldo',1800)});
-
-function addWish(name,w){
-  const d=store.get('ix-draw');
-  if(!d)return {ok:false,m:'Todavía no hay sorteo en este celular.'};
-  const pair=d.pairs.find(p=>p.r.toLowerCase()===name.trim().toLowerCase());
-  if(!pair)return {ok:false,m:`"${name}" no está en el sorteo. Escribe sus ideas a mano en "Editar ideas de regalo o detalles".`};
-  wishes[pair.r]=mergeIdeas(wishes[pair.r],w);saveForm();lastNames='';preview();
-  const gi=d.pairs.indexOf(pair);
-  return {ok:true,m:gi in d.sent?`Se agregaron las ideas de ${pair.r}. Vuelve a mandarle su link a ${pair.g}, que es quien le regala (está marcado en amarillo).`:`Se agregaron las ideas de ${pair.r}. Cuando le mandes su link a ${pair.g}, ya las llevará.`};
+function mark(i){
+  const p=A.state.pairs[i];if(A.state.sent[p.g])return;
+  A.state.sent[p.g]=true;const li=$(`.row[data-i="${i}"]`);li.classList.add('sent');li.querySelector('.st').textContent='Enviado';
+  $('#nsent').textContent=A.state.pairs.filter(q=>A.state.sent[q.g]).length;
+  api('sent',{pin:A.pin,name:p.g}).catch(()=>{});
 }
-$('#pasteBtn').addEventListener('click',()=>{
-  const t=$('#paste').value.trim();
-  const m=t.match(/soy\s+(.+?)\.\s*Mis ideas de regalo[^:]*:\s*([\s\S]+?)(?:\n\s*\n|Toca este link|$)/i);
-  if(!m)return resErr('No reconocí el mensaje. Pega el mensaje completo, o escribe las ideas a mano en "Editar ideas de regalo o detalles".');
-  const r=addWish(m[1],m[2].replace(/\s*\n+\s*/g,', '));
-  if(!r.ok)return resErr(r.m);
-  $('#paste').value='';renderRes(r.m);
-});
-
+$('#list').addEventListener('click',async e=>{const li=e.target.closest('.row');if(!li)return;const i=+li.dataset.i;
+  if(e.target.closest('.wa'))mark(i);
+  const cp=e.target.closest('.cp');if(cp){try{await navigator.clipboard.writeText(msg(A.state.pairs[i]));cp.textContent='¡Copiado!';mark(i)}catch(x){cp.textContent='No se pudo'}setTimeout(()=>cp.textContent='Copiar',1800)}});
+$('#edit').addEventListener('click',showOrg);
+$('#refresh').addEventListener('click',()=>busy($('#refresh'),async()=>{const r=await api('admin',{pin:A.pin});A={pin:A.pin,...r};renderRes('Actualizado.')}));
 $('#showAll').addEventListener('click',()=>{$('#conf2').hidden=false});
 $('#no2').addEventListener('click',()=>{$('#conf2').hidden=true});
 $('#yes2').addEventListener('click',()=>{$('#conf2').hidden=true;$('#all').hidden=false;$('#find').value='';renderAll()});
 $('#hideAll').addEventListener('click',()=>{$('#all').hidden=true;$('#allBody').innerHTML=''});
 $('#find').addEventListener('input',renderAll);
-function renderAll(){
-  const s=store.get('ix-draw');if(!s)return;const q=$('#find').value.trim().toLowerCase();
-  $('#allBody').innerHTML=s.pairs.filter(p=>!q||(p.g+' '+p.r).toLowerCase().includes(q)).map(p=>`<tr><td data-l="Quién regala">${esc(p.g)}</td><td class="r" data-l="Le regala a">${esc(p.r)}</td><td data-l="Ideas">${linkify((wishes[p.r]||'').trim())}</td></tr>`).join('');
-}
-
-$('#redo').addEventListener('click',()=>{$('#conf3').hidden=false});
-$('#no3').addEventListener('click',()=>{$('#conf3').hidden=true});
-$('#yes3').addEventListener('click',()=>{doDraw();if(!$('#err').hidden){$('#res').hidden=true;$('#org').hidden=false}});
+function renderAll(){const q=$('#find').value.trim().toLowerCase();
+  $('#allBody').innerHTML=A.state.pairs.filter(p=>!q||(p.g+' '+p.r).toLowerCase().includes(q)).map(p=>`<tr><td data-l="Quién regala">${esc(p.g)}</td><td class="r" data-l="Le regala a">${esc(p.r)}</td><td data-l="Ideas">${splitIdeas(A.wishes[p.r]).map(linkify).join(', ')}</td><td data-l="Link"><a href="${esc(BASE+'#'+p.c)}" target="_blank" rel="noopener">#${esc(p.c)}</a></td></tr>`).join('')}
+$('#lock').addEventListener('click',()=>{ls.del('ix-pin');A=null;$('#code').value='';$('#gErr').hidden=true;show('gate')});
 $('#wipe').addEventListener('click',()=>{$('#conf4').hidden=false});
 $('#no4').addEventListener('click',()=>{$('#conf4').hidden=true});
-$('#yes4').addEventListener('click',()=>{store.del('ix-draw');store.del('ix-form');wishes={};fields.forEach(id=>$('#'+id).value='');$('#ev').value='Intercambio Navideño 2026';lastNames='x';preview();$('#res').hidden=true;$('#org').hidden=false;window.scrollTo(0,0)});
-$('#edit').addEventListener('click',()=>{$('#res').hidden=true;$('#org').hidden=false;$('#wishes').scrollIntoView()});
-$('#toRes').addEventListener('click',()=>renderRes());
+$('#yes4').addEventListener('click',()=>busy($('#yes4'),async()=>{await api('wipe',{pin:A.pin});ls.del('ix-pin');ls.del('ix-draft');A=null;W={};fields.forEach(id=>$('#'+id).value='');$('#ev').value='Intercambio Navideño 2026';showOrg()}));
 
-function reveal(p){
-  $('#orgTop').hidden=$('#org').hidden=$('#res').hidden=true;$('#rev').hidden=false;window.scrollTo(0,0);
-  const R=$('#revIn');
-  if(!p||!p.g||!p.r){R.innerHTML=`<h1 style="margin-top:30px">Este link no se abrió bien</h1><p class="sub">Pídele a quien organiza que te lo mande otra vez.</p>`;return}
+/* --- papelito --- */
+function fmtDate(v){if(!v)return'';const d=new Date(v+'T12:00:00');return isNaN(d)?v:d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+function reveal(p,code){
+  show('rev');const R=$('#revIn');
   const ideas=splitIdeas(p.w);
   const d=[p.m&&['Monto del regalo','$'+p.m.replace(/^\$/,'')],p.f&&['Fecha',fmtDate(p.f)],p.l&&['Lugar',p.l],p.o&&['Nota',p.o]].filter(Boolean);
   R.innerHTML=`<h1>Hola, ${esc(p.g)}</h1>
   <p class="sub">${esc(p.e||'Intercambio de regalos')}</p>
-  <button class="env" id="env" aria-label="Abrir el sobre">
-    <svg viewBox="0 0 300 240">
-      <path d="M20 80 H280 V220 a12 12 0 0 1-12 12 H32 a12 12 0 0 1-12-12Z" fill="#9e1d18"/>
-      <g class="paper"><rect x="50" y="40" width="200" height="150" rx="8" fill="#fff"/><path d="M80 80h140M80 104h100M80 128h120" stroke="#d7e2dc" stroke-width="8" stroke-linecap="round"/></g>
-      <path d="M20 80 L150 160 L280 80 V220 a12 12 0 0 1-12 12 H32 a12 12 0 0 1-12-12Z" fill="#d6312b"/>
-      <path class="flap" d="M20 80 L150 160 L280 80Z" fill="#b8231e"/>
-      <circle cx="150" cy="150" r="20" fill="#f2b632"/><circle cx="150" cy="150" r="11" fill="#d99a12"/>
-    </svg>
-  </button>
+  <button class="env" id="env" aria-label="Abrir el sobre"><svg viewBox="0 0 300 240">
+    <path d="M20 80 H280 V220 a12 12 0 0 1-12 12 H32 a12 12 0 0 1-12-12Z" fill="#9e1d18"/>
+    <g class="paper"><rect x="50" y="40" width="200" height="150" rx="8" fill="#fff"/><path d="M80 80h140M80 104h100M80 128h120" stroke="#d7e2dc" stroke-width="8" stroke-linecap="round"/></g>
+    <path d="M20 80 L150 160 L280 80 V220 a12 12 0 0 1-12 12 H32 a12 12 0 0 1-12-12Z" fill="#d6312b"/>
+    <path class="flap" d="M20 80 L150 160 L280 80Z" fill="#b8231e"/>
+    <circle cx="150" cy="150" r="20" fill="#f2b632"/><circle cx="150" cy="150" r="11" fill="#d99a12"/></svg></button>
   <span class="tap" id="tap" role="button" tabindex="0">Toca el sobre para abrir tu papelito</span>
   <div class="who" id="who" hidden>
-    <p class="k">Te tocó regalarle a</p>
-    <p class="r">${esc(p.r)}</p>
-    <div class="ideas">${ideas.length?`<b>Ideas de regalo de ${esc(p.r)}</b><ul>${ideas.map(x=>`<li>${linkify(x)}</li>`).join('')}</ul>`:`<b>Ideas de regalo</b><p>${esc(p.r)} todavía no ha dejado ideas. Si te mandan un link nuevo, ahí vendrán.</p>`}</div>
+    <p class="k">Te tocó regalarle a</p><p class="r">${esc(p.r)}</p>
+    <div class="ideas">${ideas.length?`<b>Ideas de regalo de ${esc(p.r)}</b><ul>${ideas.map(x=>`<li>${linkify(x)}</li>`).join('')}</ul>`:`<b>Ideas de regalo</b><p>${esc(p.r)} todavía no ha anotado ideas. Vuelve a abrir este mismo link en unos días: aquí aparecerán.</p>`}</div>
     ${d.length?`<ul class="det">${d.map(([k,v])=>`<li><b>${esc(k)}</b>${esc(v)}</li>`).join('')}</ul>`:''}
   </div>
   <div class="mine" id="mine" hidden>
     <h2>¿Y tú qué te gustaría recibir?</h2>
-    <p>Escribe tus ideas separadas por comas. Puedes pegar links de la tienda. Si después se te ocurren más, mándalas otra vez: se suman a las anteriores. Le llegan a quien organiza, y se las pasa a quien te va a regalar sin decirte quién es.</p>
-    <label for="myw" style="color:#fff">Mis ideas de regalo</label>
-    <textarea id="myw" placeholder="Ej. calcetas, un termo, un libro de cocina"></textarea>
-    <a class="btn" id="sendW" target="_blank" rel="noopener" aria-disabled="true">Mandar mis ideas por WhatsApp</a>
-    <p id="sentW" style="margin:10px 0 0" hidden>Listo. Si se abrió WhatsApp, solo toca enviar.</p>
+    <p>Anota tus ideas una por una. Puedes pegar el link de la tienda. Quien te regala las ve al momento en su papelito, con el mismo link.</p>
+    <ul class="myl" id="myl"></ul>
+    <label for="myw" style="color:#fff">Agregar una idea</label>
+    <form class="addRow" id="addF"><input id="myw" maxlength="300" placeholder="Ej. un termo, o pega un link"><button id="addB">Agregar</button></form>
+    <p class="ok" id="okW" hidden></p>
+    <div class="gErr" id="wErr" hidden></div>
   </div>
-  <p class="keep" id="keep" hidden>Es secreto, no le digas a nadie. Puedes volver a abrir este mismo link cuando quieras.</p>`;
-  const open=()=>{$('#env').classList.add('open');$('#tap').hidden=true;$('#who').hidden=false;$('#mine').hidden=false;$('#keep').hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>$('#who').classList.add('on')))};
+  <p class="small" id="keep" hidden>Es secreto, no le digas a nadie. Para volver a verlo, abre el mismo link.</p>
+  <button class="link" id="other">¿No eres ${esc(p.g)}? Usar otro código</button>`;
+  let mine=splitIdeas(p.mw);
+  const draw=()=>{$('#myl').innerHTML=mine.length?mine.map((x,i)=>`<li><span>${linkify(x)}</span><button data-i="${i}" aria-label="Quitar">Quitar</button></li>`).join(''):''};
+  const save=async(list,okMsg)=>{$('#wErr').hidden=true;$('#okW').hidden=true;$('#addB').disabled=true;
+    try{const r=await api('myideas',{code,list});mine=splitIdeas(r.mw);draw();$('#okW').textContent=okMsg;$('#okW').hidden=false;return true}
+    catch(e){$('#wErr').textContent=e.message;$('#wErr').hidden=false;return false}finally{$('#addB').disabled=false}};
+  draw();
+  const open=()=>{$('#env').classList.add('open');$('#tap').hidden=true;['#who','#mine','#keep'].forEach(x=>$(x).hidden=false);requestAnimationFrame(()=>requestAnimationFrame(()=>$('#who').classList.add('on')))};
   $('#env').addEventListener('click',open);$('#tap').addEventListener('click',open);
-  const upd=()=>{
-    const w=$('#myw').value.trim();const a=$('#sendW');
-    a.setAttribute('aria-disabled',w?'false':'true');
-    const txt=`Hola, soy ${p.g}. Mis ideas de regalo para ${p.e||'el intercambio'}: ${w}\n\nToca este link para agregarlas:\n${link(enc('w',{n:p.g,w}))}`;
-    a.href=`https://wa.me/${p.t||''}?text=${encodeURIComponent(txt)}`;
-  };
-  $('#myw').addEventListener('input',upd);upd();
-  $('#sendW').addEventListener('click',()=>{$('#sentW').hidden=false});
+  $('#addF').addEventListener('submit',async e=>{e.preventDefault();const v=$('#myw').value.trim();if(!v)return;
+    if(mine.length>=20){$('#wErr').textContent='Ya tienes 20 ideas. Quita alguna para agregar otra.';$('#wErr').hidden=false;return}
+    if(await save([...mine,v],'Guardado. Quien te regala ya puede verla.'))$('#myw').value=''});
+  $('#myl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;save(mine.filter((_,j)=>j!==i),'Listo, se quitó.')});
+  $('#other').addEventListener('click',()=>{ls.del('ix-code');$('#code').value='';$('#gErr').hidden=true;try{history.replaceState(null,'',location.pathname)}catch(e){}show('gate')});
 }
 
-function clearHash(){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
-function importW(o){
-  $('#rev').hidden=true;$('#orgTop').hidden=false;
-  if(!o||!o.n){$('#org').hidden=false;$('#res').hidden=true;showErr('Ese link de ideas no se pudo leer.');return}
-  if(!store.get('ix-draw')){$('#res').hidden=true;$('#org').hidden=false;showErr(`Este link trae las ideas de ${o.n}: "${o.w}". Ábrelo en el celular y navegador donde hiciste el sorteo, o abre ahí tu link de respaldo primero.`);return}
-  const r=addWish(o.n,o.w);
-  if(!r.ok){renderRes();resErr(r.m);return}
-  renderRes(r.m);
+/* --- entrada --- */
+async function tryCode(c){
+  c=c.trim().toLowerCase();
+  if(/^[a-z0-9]{6}$/.test(c)){try{const p=await api('papelito',{code:c});ls.set('ix-code',c);reveal(p,c);return true}catch(e){if(e.status!==404)throw e}}
+  if(/^\d{4,6}$/.test(c)){try{const r=await api('admin',{pin:c});A={pin:c,...r};ls.set('ix-pin',c);renderRes();return true}catch(e){if(e.status!==403)throw e}}
+  return false;
 }
-function restore(o){
-  if(!o||!o.f||!o.d||!o.d.pairs)return false;
-  store.set('ix-form',o.f);store.set('ix-draw',{pairs:o.d.pairs,at:o.d.at,sent:{}});
-  loadForm();lastNames='';preview();return true;
+$('#gForm').addEventListener('submit',async e=>{e.preventDefault();const c=$('#code').value;$('#gBtn').disabled=true;$('#gErr').hidden=true;
+  try{if(!await tryCode(c)){$('#gErr').textContent='Ese código no es correcto. Revisa el link que te llegó por WhatsApp.';$('#gErr').hidden=false}}
+  catch(x){$('#gErr').textContent=x.message;$('#gErr').hidden=false}finally{$('#gBtn').disabled=false}});
+
+async function route(){
+  const h=location.hash.replace(/^#/,'').toLowerCase();
+  try{
+    if(/^[a-z0-9]{6}$/.test(h)){if(await tryCode(h))return;$('#code').value=h;}
+    else{
+      const pin=ls.get('ix-pin');if(pin&&await tryCode(pin))return;ls.del('ix-pin');
+      const c=ls.get('ix-code');if(c&&await tryCode(c))return;
+    }
+    const st=await api('status');
+    if(!st.configured){showOrg();$('#draw').disabled=true;err('Falta conectar la base de datos: en Vercel, abre tu proyecto → Storage → Upstash (Redis) → conectar, y vuelve a publicar.');return}
+    if(!st.hasDraw){showOrg();return}
+    $('#gTitle').textContent=st.ev||'Intercambio familiar';
+    if(/^[a-z0-9]{6}$/.test(h)){$('#gErr').textContent='Ese link no es correcto. Revisa el mensaje de WhatsApp.';$('#gErr').hidden=false}
+    show('gate');
+  }catch(e){$('#load').textContent=e.message}
 }
-function route(){
-  const h=location.hash.slice(1);
-  if(h[0]==='p'){reveal(dec(h));return}
-  if(h[0]==='w'){const o=dec(h);clearHash();importW(o);return}
-  $('#rev').hidden=true;$('#orgTop').hidden=false;
-  if(h[0]==='o'){const ok=restore(dec(h));clearHash();if(!ok){$('#org').hidden=false;$('#res').hidden=true;showErr('Ese respaldo no se pudo leer.');return}renderRes('Se recuperó el sorteo desde tu respaldo.');return}
-  if(store.get('ix-draw'))renderRes();else{$('#org').hidden=false;$('#res').hidden=true}
-}
-loadForm();preview();
-fields.forEach(id=>$('#'+id).addEventListener('input',id==='names'?preview:saveForm));
 window.addEventListener('hashchange',route);
 route();
 }
